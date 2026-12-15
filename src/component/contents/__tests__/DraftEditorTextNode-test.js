@@ -17,47 +17,35 @@ const BLOCK_DELIMITER_CHAR = '\n';
 const TEST_A = 'Hello';
 const TEST_B = ' World!';
 
-const DraftEditorTextNode = require('DraftEditorTextNode.react');
 const React = require('React');
-const ReactDOM = require('ReactDOM');
-const UserAgent = require('UserAgent');
+const {renderIntoContainer} = require('../../../../scripts/jest/render');
 
 let container;
+let DraftEditorTextNode;
 
 beforeEach(() => {
-  jest.resetModules();
   container = document.createElement('div');
 });
 
-const renderIntoContainer = element => {
-  let instance = null;
-  const withRef = React.cloneElement(element, {ref: i => (instance = i)});
-  if (ReactDOM.createRoot) {
-    if (!renderIntoContainer._root) {
-      renderIntoContainer._root = ReactDOM.createRoot(container);
-    }
-    renderIntoContainer._root.render(withRef);
-  } else if (ReactDOM.render) {
-    instance = ReactDOM.render(withRef, container);
-  } else {
-    throw new Error('No suitable ReactDOM render method found');
-  }
-  return instance;
+const renderTextNode = async element => {
+  const instance = React.createRef();
+  await renderIntoContainer(
+    React.cloneElement(element, {ref: instance}),
+    container,
+  );
+  return instance.current;
 };
 
-const initializeAsIE = () => {
-  /* $FlowFixMe(>=0.99.0 site=www) This comment suppresses an error found when
-   * Flow v0.47 was deployed. To see the error delete this comment and run
-   * Flow. */
-  UserAgent.isBrowser.mockImplementation(() => true);
+const initializeTextNode = isIE => {
+  // The component reads the user agent when its module loads.
+  jest.isolateModules(() => {
+    require('UserAgent').isBrowser.mockReturnValue(isIE);
+    DraftEditorTextNode = require('DraftEditorTextNode.react');
+  });
 };
 
-const initializeAsNonIE = () => {
-  /* $FlowFixMe(>=0.99.0 site=www) This comment suppresses an error found when
-   * Flow v0.47 was deployed. To see the error delete this comment and run
-   * Flow. */
-  UserAgent.isBrowser.mockImplementation(() => false);
-};
+const initializeAsIE = () => initializeTextNode(true);
+const initializeAsNonIE = () => initializeTextNode(false);
 
 const expectPopulatedSpan = (stub, testString) => {
   const node = stub._node;
@@ -70,163 +58,163 @@ const expectPopulatedSpan = (stub, testString) => {
   expect(node.firstChild && node.firstChild.textContent).toBe(testString);
 };
 
-test('must initialize correctly with an empty string, non-IE', function() {
+test('must initialize correctly with an empty string, non-IE', async function() {
   initializeAsNonIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{''}</DraftEditorTextNode>,
   );
   expect(stub._node && stub._node.tagName).toBe('BR');
 });
 
-test('must initialize correctly with an empty string, IE', function() {
+test('must initialize correctly with an empty string, IE', async function() {
   initializeAsIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{''}</DraftEditorTextNode>,
   );
   expectPopulatedSpan(stub, BLOCK_DELIMITER_CHAR);
 });
 
-test('must initialize correctly with a string, non-IE', function() {
+test('must initialize correctly with a string, non-IE', async function() {
   initializeAsNonIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
   expectPopulatedSpan(stub, TEST_A);
 });
 
-test('must initialize correctly with a string, IE', function() {
+test('must initialize correctly with a string, IE', async function() {
   initializeAsIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
   expectPopulatedSpan(stub, TEST_A);
 });
 
-test('must update from empty to non-empty, non-IE', function() {
+test('must update from empty to non-empty, non-IE', async function() {
   initializeAsNonIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{''}</DraftEditorTextNode>,
   );
 
-  renderIntoContainer(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
   expectPopulatedSpan(stub, TEST_A);
 });
 
-test('must update from empty to non-empty, IE', function() {
+test('must update from empty to non-empty, IE', async function() {
   initializeAsIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{''}</DraftEditorTextNode>,
   );
 
-  renderIntoContainer(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
   expectPopulatedSpan(stub, TEST_A);
 });
 
-test('must update from non-empty to non-empty, non-IE', function() {
+test('must update from non-empty to non-empty, non-IE', async function() {
   initializeAsNonIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
 
-  renderIntoContainer(
+  await renderTextNode(
     <DraftEditorTextNode>{TEST_A + TEST_B}</DraftEditorTextNode>,
   );
 
   expectPopulatedSpan(stub, TEST_A + TEST_B);
 
-  renderIntoContainer(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
   expectPopulatedSpan(stub, TEST_B);
 });
 
-test('must update from non-empty to non-empty, non-IE', function() {
+test('must update from non-empty to non-empty, non-IE', async function() {
   initializeAsIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
 
-  renderIntoContainer(
+  await renderTextNode(
     <DraftEditorTextNode>{TEST_A + TEST_B}</DraftEditorTextNode>,
   );
   expectPopulatedSpan(stub, TEST_A + TEST_B);
 
-  renderIntoContainer(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
   expectPopulatedSpan(stub, TEST_B);
 });
 
-test('must skip updates if text already matches DOM, non-IE', function() {
+test('must skip updates if text already matches DOM, non-IE', async function() {
   initializeAsNonIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
 
   jest.spyOn(stub, 'render');
 
-  renderIntoContainer(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
 
   // $FlowExpectedError property render is missing in HTMLDivElement
   expect(stub.render.mock.calls.length).toBe(0);
 
   // Sanity check that updating is performed when appropriate.
-  renderIntoContainer(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
 
   // $FlowExpectedError property render is missing in HTMLDivElement
   expect(stub.render.mock.calls.length).toBe(1);
 });
 
-test('must skip updates if text already matches DOM, IE', function() {
+test('must skip updates if text already matches DOM, IE', async function() {
   initializeAsIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
 
   jest.spyOn(stub, 'render');
 
-  renderIntoContainer(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
 
   // $FlowExpectedError property render is missing in HTMLDivElement
   expect(stub.render.mock.calls.length).toBe(0);
 
   // Sanity check that updating is performed when appropriate.
-  renderIntoContainer(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_B}</DraftEditorTextNode>);
 
   // $FlowExpectedError property render is missing in HTMLDivElement
   expect(stub.render.mock.calls.length).toBe(1);
 });
 
-test('must update from non-empty to empty, non-IE', function() {
+test('must update from non-empty to empty, non-IE', async function() {
   initializeAsNonIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
 
-  renderIntoContainer(<DraftEditorTextNode>{''}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{''}</DraftEditorTextNode>);
 
   expect(stub._node && stub._node.tagName).toBe('BR');
 });
 
-test('must update from non-empty to empty, IE', function() {
+test('must update from non-empty to empty, IE', async function() {
   initializeAsIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
 
-  renderIntoContainer(<DraftEditorTextNode>{''}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{''}</DraftEditorTextNode>);
 
   expectPopulatedSpan(stub, BLOCK_DELIMITER_CHAR);
 });
 
-test('must render properly into a parent DOM node', function() {
+test('must render properly into a parent DOM node', async function() {
   initializeAsNonIE();
-  renderIntoContainer(
+  await renderTextNode(
     <div>
       <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>
     </div>,
   );
 });
 
-test('must force unchanged text back into the DOM', function() {
+test('must force unchanged text back into the DOM', async function() {
   initializeAsNonIE();
-  const stub = renderIntoContainer(
+  const stub = await renderTextNode(
     <DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>,
   );
 
@@ -234,7 +222,7 @@ test('must force unchanged text back into the DOM', function() {
     stub._node.textContent = TEST_B;
   }
 
-  renderIntoContainer(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
+  await renderTextNode(<DraftEditorTextNode>{TEST_A}</DraftEditorTextNode>);
 
   expect(stub._node && stub._node.textContent).toBe(TEST_A);
 });

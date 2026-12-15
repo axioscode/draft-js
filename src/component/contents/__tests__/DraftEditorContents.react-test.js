@@ -17,9 +17,9 @@ const EditorState = require('EditorState');
 const RichUtils = require('RichTextEditorUtil');
 
 const React = require('react');
-const ReactTestRenderer = require('react-test-renderer');
+const {renderIntoContainer} = require('../../../../scripts/jest/render');
 
-test('defaults to "unstyled" block type for unknown block types', () => {
+test('defaults to "unstyled" block type for unknown block types', async () => {
   const CUSTOM_BLOCK_TYPE = 'CUSTOM_BLOCK_TYPE';
 
   function CustomText(props) {
@@ -39,17 +39,9 @@ test('defaults to "unstyled" block type for unknown block types', () => {
       };
     }
     toggleCustomBlock = () => {
-      this.setState(
-        {
-          editorState: RichUtils.toggleBlockType(
-            this.state.editorState,
-            CUSTOM_BLOCK_TYPE,
-          ),
-        },
-        () => {
-          setTimeout(() => this.focus(), 0);
-        },
-      );
+      this.setState(({editorState}) => ({
+        editorState: RichUtils.toggleBlockType(editorState, CUSTOM_BLOCK_TYPE),
+      }));
     };
     blockRenderFn(block) {
       if (block.getType() === CUSTOM_BLOCK_TYPE) {
@@ -80,13 +72,13 @@ test('defaults to "unstyled" block type for unknown block types', () => {
     };
   }
 
-  const block = ReactTestRenderer.create(<Container />);
-  const editorInstace = block.getInstance();
+  const container = document.createElement('div');
+  await renderIntoContainer(<Container />, container);
+  await React.act(async () => {
+    container.querySelector('button').click();
+  });
 
-  expect(() => {
-    editorInstace.toggleCustomBlock(
-      editorInstace.state.editorState,
-      CUSTOM_BLOCK_TYPE,
-    );
-  }).not.toThrow();
+  const block = container.querySelector('[data-block="true"]');
+  expect(block.tagName).toBe('DIV');
+  expect(block.querySelector('p > b')).not.toBeNull();
 });
