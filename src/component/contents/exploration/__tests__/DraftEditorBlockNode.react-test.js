@@ -28,12 +28,11 @@ const SelectionState = require('SelectionState');
 const Style = require('Style');
 const UnicodeBidiDirection = require('UnicodeBidiDirection');
 
-const TestHelper = require('_DraftTestHelper');
 const getElementPosition = require('getElementPosition');
 const getScrollPosition = require('getScrollPosition');
 const getViewportDimensions = require('getViewportDimensions');
 const Immutable = require('immutable');
-const ReactTestRenderer = require('react-test-renderer');
+const {renderSnapshot} = require('../../../../../scripts/jest/render');
 
 const {List} = Immutable;
 
@@ -113,7 +112,7 @@ const setupDomMocks = () => {
   getViewportDimensions.mockReturnValue({width: 1200, height: 800});
 };
 
-const assertDraftEditorBlockRendering = props => {
+const assertDraftEditorBlockRendering = async props => {
   const childProps = {
     ...props,
     editorState: EditorState.createWithContent(
@@ -122,20 +121,18 @@ const assertDraftEditorBlockRendering = props => {
     ),
   };
 
-  const blockNode = ReactTestRenderer.create(
+  const snapshot = await renderSnapshot(
     <DraftEditorBlockNode {...childProps} />,
   );
 
-  expect(
-    TestHelper.transformSnapshotProps(blockNode.toJSON()),
-  ).toMatchSnapshot();
+  expect(snapshot).toMatchSnapshot();
 };
 
 beforeEach(() => {
   setupDomMocks();
 });
 
-test('renders block with no children', () => {
+test('renders block with no children', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: 'some text',
@@ -144,7 +141,7 @@ test('renders block with no children', () => {
 
   const contentState = ContentState.createFromBlockArray([rootBlock]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     contentState,
@@ -152,11 +149,11 @@ test('renders block with no children', () => {
   });
 });
 
-test('renders block with children', () => {
-  assertDraftEditorBlockRendering(PROPS);
+test('renders block with children', async () => {
+  await assertDraftEditorBlockRendering(PROPS);
 });
 
-test('renders block with child that have wrapperElement', () => {
+test('renders block with child that have wrapperElement', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -174,7 +171,7 @@ test('renders block with child that have wrapperElement', () => {
     }),
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     contentState,
@@ -182,7 +179,7 @@ test('renders block with child that have wrapperElement', () => {
   });
 });
 
-test('renders block with children that have same wrapperElement', () => {
+test('renders block with children that have same wrapperElement', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -208,7 +205,7 @@ test('renders block with children that have same wrapperElement', () => {
     }),
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     contentState,
@@ -216,7 +213,7 @@ test('renders block with children that have same wrapperElement', () => {
   });
 });
 
-test('renders block with nested child that have same wrapperElement', () => {
+test('renders block with nested child that have same wrapperElement', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -241,7 +238,7 @@ test('renders block with nested child that have same wrapperElement', () => {
     }),
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     contentState,
@@ -249,7 +246,7 @@ test('renders block with nested child that have same wrapperElement', () => {
   });
 });
 
-test('renders block with nested child that is of different block type', () => {
+test('renders block with nested child that is of different block type', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -274,7 +271,7 @@ test('renders block with nested child that is of different block type', () => {
     }),
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     contentState,
@@ -282,7 +279,7 @@ test('renders block with nested child that is of different block type', () => {
   });
 });
 
-test('renders block with nested child that have different wrapperElement', () => {
+test('renders block with nested child that have different wrapperElement', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -307,7 +304,7 @@ test('renders block with nested child that have different wrapperElement', () =>
     }),
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     contentState,
@@ -315,7 +312,7 @@ test('renders block with nested child that have different wrapperElement', () =>
   });
 });
 
-test('renders block with nested children with decorator', () => {
+test('renders block with nested children with decorator', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -355,7 +352,7 @@ test('renders block with nested children with decorator', () => {
     },
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     decorator,
     block: rootBlock,
@@ -364,7 +361,7 @@ test('renders block with nested children with decorator', () => {
   });
 });
 
-test('renders block with nested children with different direction', () => {
+test('renders block with nested children with different direction', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -389,7 +386,7 @@ test('renders block with nested children with different direction', () => {
     }),
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     direction: UnicodeBidiDirection.RTL,
@@ -398,7 +395,7 @@ test('renders block with nested children with different direction', () => {
   });
 });
 
-test('renders block with nested children with custom component', () => {
+test('renders block with nested children with custom component', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -427,7 +424,7 @@ test('renders block with nested children with custom component', () => {
     return <div className={'custom-header-one'}>Custom Component</div>;
   };
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     blockRendererFn: block => {
@@ -443,7 +440,7 @@ test('renders block with nested children with custom component', () => {
   });
 });
 
-test('renders block with nested children with custom component and editable prop', () => {
+test('renders block with nested children with custom component and editable prop', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -476,7 +473,7 @@ test('renders block with nested children with custom component and editable prop
     );
   };
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     blockRendererFn: block => {
@@ -496,7 +493,7 @@ test('renders block with nested children with custom component and editable prop
   });
 });
 
-test('renders block with nested children with blockStyleFn', () => {
+test('renders block with nested children with blockStyleFn', async () => {
   const rootBlock = new ContentBlockNode({
     key: 'A',
     text: '',
@@ -521,7 +518,7 @@ test('renders block with nested children with blockStyleFn', () => {
     }),
   ]);
 
-  assertDraftEditorBlockRendering({
+  await assertDraftEditorBlockRendering({
     ...PROPS,
     block: rootBlock,
     blockStyleFn: block => {

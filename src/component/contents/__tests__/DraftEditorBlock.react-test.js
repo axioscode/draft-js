@@ -22,7 +22,6 @@ const ContentBlock = require('ContentBlock');
 const ContentState = require('ContentState');
 const DraftEditorBlock = require('DraftEditorBlock.react');
 const React = require('React');
-const ReactDOM = require('ReactDOM');
 const SampleDraftInlineStyle = require('SampleDraftInlineStyle');
 const SelectionState = require('SelectionState');
 const Style = require('Style');
@@ -32,7 +31,10 @@ const getElementPosition = require('getElementPosition');
 const getScrollPosition = require('getScrollPosition');
 const getViewportDimensions = require('getViewportDimensions');
 const Immutable = require('immutable');
-const ReactTestRenderer = require('react-test-renderer');
+const {
+  renderIntoContainer,
+  renderTestTree,
+} = require('../../../../scripts/jest/render');
 
 const {BOLD, NONE, ITALIC} = SampleDraftInlineStyle;
 
@@ -122,20 +124,6 @@ const arePropsEqual = (renderedChild, leafPropSet) => {
   });
 };
 
-// Helper to render a DraftEditorBlock supporting React 16-19
-const renderBlock = (element, container) => {
-  if (ReactDOM.createRoot) {
-    if (!container._root) {
-      container._root = ReactDOM.createRoot(container);
-    }
-    container._root.render(element);
-  } else if (ReactDOM.render) {
-    ReactDOM.render(element, container);
-  } else {
-    throw new Error('No suitable ReactDOM renderer');
-  }
-};
-
 const assertLeaves = (renderedBlock, leafProps) => {
   leafProps.forEach((leafPropSet, ii) => {
     const child = renderedBlock[ii];
@@ -150,9 +138,9 @@ beforeEach(() => {
   mockLeafRender.mockClear();
 });
 
-test('must render a leaf node', () => {
+test('must render a leaf node', async () => {
   const props = getProps(getHelloBlock());
-  const block = ReactTestRenderer.create(<DraftEditorBlock {...props} />);
+  const block = await renderTestTree(<DraftEditorBlock {...props} />);
   const blockInstance = block.root;
 
   expect(blockInstance.children[0].type).toBe('div');
@@ -168,7 +156,7 @@ test('must render a leaf node', () => {
   ]);
 });
 
-test('must render multiple leaf nodes', () => {
+test('must render multiple leaf nodes', async () => {
   const boldLength = 2;
   let helloBlock = getHelloBlock();
   let characters = helloBlock.getCharacterList();
@@ -180,7 +168,7 @@ test('must render multiple leaf nodes', () => {
   helloBlock = helloBlock.set('characterList', characters.toList());
 
   const props = getProps(helloBlock);
-  const block = ReactTestRenderer.create(<DraftEditorBlock {...props} />);
+  const block = await renderTestTree(<DraftEditorBlock {...props} />);
   const blockInstance = block.root;
 
   expect(blockInstance.children[0].type).toBe('div');
@@ -203,12 +191,12 @@ test('must render multiple leaf nodes', () => {
   ]);
 });
 
-test('must allow update when `block` has changed', () => {
+test('must allow update when `block` has changed', async () => {
   const helloBlock = getHelloBlock();
   const props = getProps(helloBlock);
 
   const container = document.createElement('div');
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 
@@ -218,17 +206,17 @@ test('must allow update when `block` has changed', () => {
   expect(updatedHelloBlock !== helloBlock).toMatchSnapshot();
   expect(props.block !== nextProps.block).toMatchSnapshot();
 
-  renderBlock(<DraftEditorBlock {...nextProps} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...nextProps} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 });
 
-test('must allow update when `tree` has changed', () => {
+test('must allow update when `tree` has changed', async () => {
   const helloBlock = getHelloBlock();
   const props = getProps(helloBlock);
 
   const container = document.createElement('div');
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 
@@ -246,34 +234,34 @@ test('must allow update when `tree` has changed', () => {
 
   expect(props.tree !== nextProps.tree).toMatchSnapshot();
 
-  renderBlock(<DraftEditorBlock {...nextProps} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...nextProps} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 });
 
-test('must allow update when `direction` has changed', () => {
+test('must allow update when `direction` has changed', async () => {
   const helloBlock = getHelloBlock();
   const props = getProps(helloBlock);
 
   const container = document.createElement('div');
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 
   const nextProps = {...props, direction: UnicodeBidiDirection.RTL};
   expect(props.direction !== nextProps.direction).toMatchSnapshot();
 
-  renderBlock(<DraftEditorBlock {...nextProps} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...nextProps} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 });
 
-test('must allow update when forcing selection', () => {
+test('must allow update when forcing selection', async () => {
   const helloBlock = getHelloBlock();
   const props = getProps(helloBlock);
 
   const container = document.createElement('div');
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 
@@ -283,33 +271,33 @@ test('must allow update when forcing selection', () => {
     forceSelection: true,
   };
 
-  ReactDOM.render(<DraftEditorBlock {...nextProps} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...nextProps} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 });
 
-test('must reject update if conditions are not met', () => {
+test('must reject update if conditions are not met', async () => {
   const helloBlock = getHelloBlock();
   const props = getProps(helloBlock);
 
   const container = document.createElement('div');
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 
   // Render again with the exact same props as before.
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   // No new leaf renders.
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 });
 
-test('must reject update if selection is not on an edge', () => {
+test('must reject update if selection is not on an edge', async () => {
   const helloBlock = getHelloBlock();
   const props = getProps(helloBlock);
 
   const container = document.createElement('div');
-  ReactDOM.render(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 
@@ -323,13 +311,13 @@ test('must reject update if selection is not on an edge', () => {
 
   // Render again with selection now moved elsewhere and the contents
   // unchanged.
-  renderBlock(<DraftEditorBlock {...newProps} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...newProps} />, container);
 
   // No new leaf renders.
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
 });
 
-test('must split apart two decorated and undecorated', () => {
+test('must split apart two decorated and undecorated', async () => {
   const helloBlock = getHelloBlock();
 
   mockGetDecorations.mockReturnValue(
@@ -338,11 +326,7 @@ test('must split apart two decorated and undecorated', () => {
   const decorator = new Decorator();
   const props = getProps(helloBlock, decorator);
 
-  const container = document.createElement('div');
-  const block = ReactTestRenderer.create(
-    <DraftEditorBlock {...props} />,
-    container,
-  );
+  const block = await renderTestTree(<DraftEditorBlock {...props} />);
   const blockInstance = block.root;
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
@@ -359,7 +343,7 @@ test('must split apart two decorated and undecorated', () => {
   expect(el.children[1].type).toBe(DraftEditorLeaf);
 });
 
-test('must split apart two decorators', () => {
+test('must split apart two decorators', async () => {
   const helloBlock = getHelloBlock();
 
   mockGetDecorations.mockReturnValue(
@@ -369,11 +353,7 @@ test('must split apart two decorators', () => {
   const decorator = new Decorator();
   const props = getProps(helloBlock, decorator);
 
-  const container = document.createElement('div');
-  const block = ReactTestRenderer.create(
-    <DraftEditorBlock {...props} />,
-    container,
-  );
+  const block = await renderTestTree(<DraftEditorBlock {...props} />);
   const blockInstance = block.root;
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
@@ -390,7 +370,7 @@ test('must split apart two decorators', () => {
   expect(el.children[1].type).toBe(DecoratorSpan);
 });
 
-test('must split apart styled spans', () => {
+test('must split apart styled spans', async () => {
   let helloBlock = getHelloBlock();
   const characters = helloBlock.getCharacterList();
   const newChars = characters
@@ -403,11 +383,7 @@ test('must split apart styled spans', () => {
   helloBlock = helloBlock.set('characterList', Immutable.List(newChars));
   const props = getProps(helloBlock);
 
-  const container = document.createElement('div');
-  const block = ReactTestRenderer.create(
-    <DraftEditorBlock {...props} />,
-    container,
-  );
+  const block = await renderTestTree(<DraftEditorBlock {...props} />);
   const blockInstance = block.root;
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
@@ -422,7 +398,7 @@ test('must split apart styled spans', () => {
   expect(el.children[1].type).toBe(DraftEditorLeaf);
 });
 
-test('must split styled spans apart within decorator', () => {
+test('must split styled spans apart within decorator', async () => {
   let helloBlock = getHelloBlock();
   const characters = helloBlock.getCharacterList();
   const newChars = Immutable.List([
@@ -438,11 +414,7 @@ test('must split styled spans apart within decorator', () => {
   const decorator = new Decorator();
   const props = getProps(helloBlock, decorator);
 
-  const container = document.createElement('div');
-  const block = ReactTestRenderer.create(
-    <DraftEditorBlock {...props} />,
-    container,
-  );
+  const block = await renderTestTree(<DraftEditorBlock {...props} />);
   const blockInstance = block.root;
 
   expect(mockLeafRender.mock.calls.length).toMatchSnapshot();
@@ -467,7 +439,7 @@ test('must split styled spans apart within decorator', () => {
   expect(el.children[1].type).toBe(DraftEditorLeaf);
 });
 
-test('must scroll the window if needed', () => {
+test('must scroll the window if needed', async () => {
   const props = getProps(getHelloBlock());
 
   getElementPosition.mockReturnValueOnce({
@@ -478,16 +450,16 @@ test('must scroll the window if needed', () => {
   });
 
   const container = document.createElement('div');
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   const scrollCalls = window.scrollTo.mock.calls;
   expect(scrollCalls).toMatchSnapshot();
 });
 
-test('must not scroll the window if unnecessary', () => {
+test('must not scroll the window if unnecessary', async () => {
   const props = getProps(getHelloBlock());
   const container = document.createElement('div');
-  renderBlock(<DraftEditorBlock {...props} />, container);
+  await renderIntoContainer(<DraftEditorBlock {...props} />, container);
 
   const scrollCalls = window.scrollTo.mock.calls;
   expect(scrollCalls).toMatchSnapshot();

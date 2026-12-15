@@ -18,9 +18,8 @@ const EditorState = require('EditorState');
 const React = require('React');
 const SelectionState = require('SelectionState');
 
-const TestHelper = require('_DraftTestHelper');
 const Immutable = require('immutable');
-const ReactTestRenderer = require('react-test-renderer');
+const {renderSnapshot} = require('../../../../../scripts/jest/render');
 
 const {List} = Immutable;
 
@@ -53,26 +52,24 @@ const PROPS = {
   selection: selectionState,
 };
 
-const assertDraftEditorContentsRendering = props => {
+const assertDraftEditorContentsRendering = async props => {
   const childProps = {
     ...props,
     editorState: EditorState.createWithContent(props.contentState),
   };
 
-  const blockNode = ReactTestRenderer.create(
+  const snapshot = await renderSnapshot(
     <DraftEditorContents {...childProps} />,
   );
 
-  expect(
-    TestHelper.transformSnapshotProps(blockNode.toJSON()),
-  ).toMatchSnapshot();
+  expect(snapshot).toMatchSnapshot();
 };
 
-test('renders ContentBlockNode', () => {
-  assertDraftEditorContentsRendering(PROPS);
+test('renders ContentBlockNode', async () => {
+  await assertDraftEditorContentsRendering(PROPS);
 });
 
-test('renders ContentBlockNodes', () => {
+test('renders ContentBlockNodes', async () => {
   const contentState = ContentState.createFromBlockArray([
     new ContentBlockNode({
       key: 'A',
@@ -102,13 +99,13 @@ test('renders ContentBlockNodes', () => {
     }),
   ]);
 
-  assertDraftEditorContentsRendering({
+  await assertDraftEditorContentsRendering({
     ...PROPS,
     contentState,
   });
 });
 
-test('renders ContentBlockNodes with root blocks that have wrapperTemplate', () => {
+test('renders ContentBlockNodes with root blocks that have wrapperTemplate', async () => {
   const contentState = ContentState.createFromBlockArray([
     new ContentBlockNode({
       key: 'A',
@@ -124,7 +121,7 @@ test('renders ContentBlockNodes with root blocks that have wrapperTemplate', () 
     }),
   ]);
 
-  assertDraftEditorContentsRendering({
+  await assertDraftEditorContentsRendering({
     ...PROPS,
     contentState,
   });

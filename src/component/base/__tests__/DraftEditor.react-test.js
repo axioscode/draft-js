@@ -12,37 +12,36 @@
 
 jest.mock('generateRandomKey');
 
+const ContentBlock = require('ContentBlock');
+const ContentState = require('ContentState');
 const DraftEditor = require('DraftEditor.react');
+const EditorState = require('EditorState');
 const React = require('React');
+const {renderIntoContainer} = require('../../../../scripts/jest/render');
 
-const ReactShallowRenderer = require('react-test-renderer/shallow');
+const createEditorState = () =>
+  EditorState.createWithContent(
+    ContentState.createFromBlockArray([new ContentBlock({key: 'block'})]),
+  );
 
-let shallow;
-
-beforeEach(() => {
-  shallow = new ReactShallowRenderer();
+test('must has generated editorKey', async () => {
+  const editor = React.createRef();
+  await renderIntoContainer(
+    <DraftEditor editorState={createEditorState()} ref={editor} />,
+    document.createElement('div'),
+  );
+  expect(editor.current.getEditorKey()).toMatchSnapshot();
 });
 
-test('must has generated editorKey', () => {
-  shallow.render(<DraftEditor />);
-
-  // internally at Facebook we use a newer version of the shallowRenderer
-  // which has a different level of wrapping of the '_instance'
-  // long term we should rewrite this test to not depend on private
-  // properties
-  const getEditorKey =
-    shallow._instance.getEditorKey || shallow._instance._instance.getEditorKey;
-  expect(getEditorKey()).toMatchSnapshot();
-});
-
-test('must has editorKey same as props', () => {
-  shallow.render(<DraftEditor editorKey="hash" />);
-
-  // internally at Facebook we use a newer version of the shallowRenderer
-  // which has a different level of wrapping of the '_instance'
-  // long term we should rewrite this test to not depend on private
-  // properties
-  const getEditorKey =
-    shallow._instance.getEditorKey || shallow._instance._instance.getEditorKey;
-  expect(getEditorKey()).toMatchSnapshot();
+test('must has editorKey same as props', async () => {
+  const editor = React.createRef();
+  await renderIntoContainer(
+    <DraftEditor
+      editorKey="hash"
+      editorState={createEditorState()}
+      ref={editor}
+    />,
+    document.createElement('div'),
+  );
+  expect(editor.current.getEditorKey()).toMatchSnapshot();
 });
